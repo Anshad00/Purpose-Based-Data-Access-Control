@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - PBAC</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --success: #10B981;
+            --dark: #1F2937;
+            --light: #F3F4F6;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        .navbar {
+            background-color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-logout {
+            background-color: var(--dark);
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: var(--dark);
+            border-bottom: 1px solid #E5E7EB;
+            padding-bottom: 0.5rem;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        th {
+            background-color: #F9FAFB;
+            font-weight: 600;
+        }
+
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .badge-FULL { background-color: #D1FAE5; color: #065F46; }
+        .badge-LIMITED { background-color: #FEF3C7; color: #92400E; }
+        .badge-BLOCKED { background-color: #FEE2E2; color: #991B1B; }
+
+        .high-risk {
+            background-color: #FEF2F2 !important;
+        }
+        
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">🛡️ Central Admin Dashboard</div>
+        <a href="{{ url_for('logout') }}" class="btn btn-logout">Logout</a>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Alerts -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div style="padding: 1rem; margin-bottom: 1rem; border-radius: 0.5rem; background: #FEF2F2; color: #991B1B;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>Risk Score over Time</h3>
+                <canvas id="riskChart"></canvas>
+            </div>
+            
+            <div class="card">
+                <h3>Access Distribution</h3>
+                <canvas id="distChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>User Query Activity</h3>
+                <canvas id="userActivityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Suspicious Activity / Risk Logs</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>User</th>
+                            <th>IP Address</th>
+                            <th>Query</th>
+                            <th>Risk Score</th>
+                            <th>Action Taken</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in suspicious_logs %}
+                        <tr class="{% if log.risk_score > 70 %}high-risk{% endif %}">
+                            <td>{{ log.timestamp }}</td>
+                            <td>{{ log.username }}</td>
+                            <td>{{ log.ip_address }}</td>
+                            <td><code>{{ log.query_text }}</code></td>
+                            <td>
+                                <strong>{{ log.risk_score }}</strong> 
+                                {% if log.risk_score > 70 %}⚠️{% endif %}
+                            </td>
+                            <td><span class="badge badge-{{ log.action_taken }}">{{ log.action_taken }}</span></td>
+                        </tr>
+                        {% endfor %}
+                        {% if not suspicious_logs %}
+                        <tr>
+                            <td colspan="6" style="text-align:center;">No risk logs found.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pass data to JS safely -->
+    <script id="chart-data" type="application/json">
+    {
+        "risk_labels": [{% for r in risk_over_time %}"{{ r.time }}"{% if not loop.last %},{% endif %}{% endfor %}],
+        "risk_data": [{% for r in risk_over_time %}{{ r.avg_risk }}{% if not loop.last %},{% endif %}{% endfor %}],
+        "dist_labels": [{% for d in distribution %}"{{ d.action_taken }}"{% if not loop.last %},{% endif %}{% endfor %}],
+        "dist_data": [{% for d in distribution %}{{ d.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+        "user_labels": [{% for u in user_activity %}"{{ u.username }}"{% if not loop.last %},{% endif %}{% endfor %}],
+        "user_data": [{% for u in user_activity %}{{ u.query_count }}{% if not loop.last %},{% endif %}{% endfor %}]
+    }
+    </script>
+
+    <script>
+        const rawData = document.getElementById('chart-data').textContent;
+        const chartData = JSON.parse(rawData);
+
+        // 1. Risk Chart (Line)
+        const ctxRisk = document.getElementById('riskChart').getContext('2d');
+        new Chart(ctxRisk, {
+            type: 'line',
+            data: {
+                labels: chartData.risk_labels,
+                datasets: [{
+                    label: 'Average Risk Score',
+                    data: chartData.risk_data,
+                    borderColor: '#EF4444',
+                    tension: 0.3,
+                    fill: false
+                }]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+
+        // 2. Distribution Chart (Pie)
+        const ctxDist = document.getElementById('distChart').getContext('2d');
+        new Chart(ctxDist, {
+            type: 'pie',
+            data: {
+                labels: chartData.dist_labels,
+                datasets: [{
+                    data: chartData.dist_data,
+                    backgroundColor: ['#10B981', '#F59E0B', '#EF4444']
+                }]
+            },
+            options: { responsive: true }
+        });
+
+        // 3. User Activity Chart (Bar)
+        const ctxUser = document.getElementById('userActivityChart').getContext('2d');
+        new Chart(ctxUser, {
+            type: 'bar',
+            data: {
+                labels: chartData.user_labels,
+                datasets: [{
+                    label: 'Queries Executed',
+                    data: chartData.user_data,
+                    backgroundColor: '#4F46E5'
+                }]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        });
+    </script>
+</body>
+</html>

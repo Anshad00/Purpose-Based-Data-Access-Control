@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - PBAC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-hover: #4F46E5;
+            --bg-dark: #0F172A;
+            --bg-panel: #1E293B;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818CF8, #C084FC);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .badge-role {
+            background: rgba(99, 102, 241, 0.2);
+            color: #818CF8;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1.25rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .glass-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            transform: translateY(-5px);
+        }
+
+        .panel-header {
+            margin-top: 0;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            color: white;
+            border-radius: 0.5rem;
+            font-family: monospace;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .status-FULL { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.5); }
+        .status-LIMITED { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.5); }
+        .status-BLOCKED, .status-Error { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.5); }
+
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(0,0,0,0.2);
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        tr:last-child td { border-bottom: none; }
+        
+        tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+        .log-FULL { border-left: 3px solid var(--success); }
+        .log-LIMITED { border-left: 3px solid var(--warning); }
+        .log-BLOCKED { border-left: 3px solid var(--danger); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-container { grid-template-columns: 1fr; }
+        }
+
+        .sample-queries {
+            background: rgba(0,0,0,0.2);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        code {
+            color: #A78BFA;
+        }
+        
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">PBAC Nexus</div>
+        <div class="user-info">
+            <span>{{ session.username }}</span>
+            <span class="badge-role">{{ current_role|title }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-logout">Sign Out</a>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <!-- Input Panel -->
+        <div class="glass-panel">
+            <h3 class="panel-header">Context-Aware Data Access</h3>
+            <form method="POST" action="{{ url_for('dashboard') }}">
+                <div class="form-group">
+                    <label for="sql_query">SQL Query</label>
+                    <textarea id="sql_query" name="sql_query" class="form-control" placeholder="SELECT * FROM patients;" required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="purpose">Declared Purpose</label>
+                    <select id="purpose" name="purpose" class="form-control" required>
+                        <option value="">-- Request Context --</option>
+                        {% for p in purposes %}
+                            <option value="{{ p }}">{{ p|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Execute Request</button>
+            </form>
+            
+            <div class="sample-queries">
+                <strong>Try these queries:</strong><br>
+                • <code>SELECT * FROM patients;</code> (May be restricted based on time/device)<br>
+                • <code>SELECT patient_name, billing_info FROM patients;</code>
+            </div>
+
+            {% if status %}
+                <div style="margin-top: 2rem;">
+                    <div class="status-badge status-{{ status }}">
+                        {% if status == 'FULL' %}
+                            ✅ FULL ACCESS GRANTED
+                        {% elif status == 'LIMITED' %}
+                            ⚠️ LIMITED ACCESS: Data Filtered/Masked
+                        {% elif status == 'BLOCKED' %}
+                            ⛔ ACCESS BLOCKED: Security Risk Detected
+                        {% else %}
+                            ❌ Query Error
+                        {% endif %}
+                    </div>
+
+                    {% if query_error %}
+                        <div style="padding: 1rem; background: rgba(0,0,0,0.3); border-radius: 0.5rem; margin-bottom: 1rem; font-family: monospace; color: var(--text-muted);">
+                            {{ query_error }}
+                        </div>
+                    {% endif %}
+
+                    {% if query_result is not none and query_result|length > 0 %}
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        {% for key in query_result[0].keys() %}
+                                            <th>{{ key }}</th>
+                                        {% endfor %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in query_result %}
+                                        <tr>
+                                            {% for value in row.values() %}
+                                                <td>{{ value }}</td>
+                                            {% endfor %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% elif query_result is not none and query_result|length == 0 %}
+                        <div style="padding: 1rem; color: var(--success); background: rgba(16,185,129,0.1); border-radius: 0.5rem;">
+                            Query executed successfully (0 rows returned).
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Activity Panel -->
+        <div class="glass-panel">
+            <h3 class="panel-header">Recent Access Logs</h3>
+            
+            <div class="table-responsive" style="max-height: 600px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Purpose</th>
+                            <th>Query Executed</th>
+                            <th>Access Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in audit_logs %}
+                            <tr class="log-{{ log.status }}">
+                                <td style="color: var(--text-muted);">{{ log.timestamp.strftime('%H:%M') if log.timestamp else '' }}</td>
+                                <td>{{ log.purpose }}</td>
+                                <td><code style="font-size: 0.8rem;">{{ log.query_text[:30] }}{% if log.query_text|length > 30 %}...{% endif %}</code></td>
+                                <td>
+                                    <span style="font-weight: 600; color: 
+                                        {% if log.status == 'FULL' %}var(--success)
+                                        {% elif log.status == 'LIMITED' %}var(--warning)
+                                        {% else %}var(--danger){% endif %}">
+                                        {{ log.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--text-muted);">No logs found.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
